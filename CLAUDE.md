@@ -6,7 +6,7 @@
 - Интерфейс на русском. Валюта — сом (целые числа). Часовой пояс — Asia/Bishkek.
 
 ## Стек (не менять без спроса)
-Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query,
+Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, next-themes, TanStack Query,
 React Hook Form + Zod, dnd-kit, Recharts, date-fns-tz, Supabase, grammY, web-push,
 Serwist, Vitest, Playwright, pnpm.
 
