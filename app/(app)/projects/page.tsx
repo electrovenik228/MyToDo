@@ -18,7 +18,7 @@ export default function ProjectsPage() {
           href="/projects/archive"
           className={buttonVariants({
             variant: "ghost",
-            className: "h-11 px-3",
+            className: "-mt-1.5 -mr-3 h-11 px-3",
           })}
         >
           <Archive aria-hidden />

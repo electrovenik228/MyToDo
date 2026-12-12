@@ -59,6 +59,11 @@ const Markdown = dynamic(() =>
 );
 
 const menuItemClass = "min-h-11 px-3 text-base";
+// cn drops the transparent border that the variant overrides.
+const outlineLinkClass = cn(
+  buttonVariants({ variant: "outline" }),
+  "h-11 max-w-full px-3",
+);
 
 export function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -281,10 +286,7 @@ function About({ project }: { project: Project }) {
                   href={url}
                   target="_blank"
                   rel="noreferrer"
-                  className={buttonVariants({
-                    variant: "outline",
-                    className: "h-11 max-w-full px-3",
-                  })}
+                  className={outlineLinkClass}
                 >
                   <ExternalLink aria-hidden />
                   <span className="truncate">
@@ -316,10 +318,7 @@ function Github({ project }: { project: Project }) {
           href={`https://github.com/${project.github_repo}`}
           target="_blank"
           rel="noreferrer"
-          className={buttonVariants({
-            variant: "outline",
-            className: "h-11 max-w-full px-3",
-          })}
+          className={outlineLinkClass}
         >
           <GithubIcon className="size-4" />
           <span className="truncate">{project.github_repo}</span>

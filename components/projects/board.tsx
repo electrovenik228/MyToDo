@@ -3,7 +3,7 @@
 import { FolderKanban, SearchX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
@@ -164,6 +164,13 @@ function StatusTabs({
   onChange: (status: BoardStatus) => void;
   count: (status: BoardStatus) => number;
 }) {
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  // The row is wider than a phone: the open tab may be off screen.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [value]);
+
   return (
     // Buttons and not ARIA tabs: they filter one list.
     <div
@@ -182,14 +189,8 @@ function StatusTabs({
               "flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
               active && "bg-secondary text-brand",
             )}
-            onClick={(event) => {
-              onChange(status);
-              event.currentTarget.scrollIntoView({
-                block: "nearest",
-                inline: "center",
-                behavior: "smooth",
-              });
-            }}
+            ref={active ? activeRef : undefined}
+            onClick={() => onChange(status)}
           >
             {STATUS_LABELS[status]}
             <span className="text-xs tabular-nums">{count(status)}</span>

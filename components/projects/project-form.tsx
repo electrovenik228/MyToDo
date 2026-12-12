@@ -302,7 +302,7 @@ export function ProjectForm({ id, project, onSubmit }: ProjectFormProps) {
             {([null, ...PROJECT_COLORS] as const).map((item) => (
               <label
                 key={item ?? "none"}
-                className="flex size-11 cursor-pointer items-center justify-center"
+                className="relative flex size-11 cursor-pointer items-center justify-center"
               >
                 <input
                   type="radio"
