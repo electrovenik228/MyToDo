@@ -1,0 +1,10 @@
+.next
+node_modules
+pnpm-lock.yaml
+playwright-report
+test-results
+# Hand-written project documents
+docs
+CLAUDE.md
+# Managed by the Next.js CLI
+AGENTS.md
