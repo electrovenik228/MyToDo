@@ -456,6 +456,13 @@ export type Database = {
             foreignKeyName: "project_commits_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_stats";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "project_commits_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["user_id", "id"];
           },
@@ -494,6 +501,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "project_status_log_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_stats";
+            referencedColumns: ["user_id", "project_id"];
+          },
           {
             foreignKeyName: "project_status_log_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
@@ -716,6 +730,13 @@ export type Database = {
             foreignKeyName: "tasks_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_stats";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "tasks_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["user_id", "id"];
           },
@@ -784,6 +805,13 @@ export type Database = {
             foreignKeyName: "transactions_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_stats";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "transactions_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["user_id", "id"];
           },
@@ -805,6 +833,18 @@ export type Database = {
           paid: number | null;
           status: Database["public"]["Enums"]["debt_status"];
           updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      project_stats: {
+        Row: {
+          expense: number | null;
+          income: number | null;
+          project_id: string;
+          tasks_done: number | null;
+          tasks_total: number | null;
           user_id: string;
         };
         ComputedFields: never;

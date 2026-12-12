@@ -8,7 +8,7 @@
 ## Стек (не менять без спроса)
 Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, next-themes, TanStack Query,
 React Hook Form + Zod, dnd-kit, Recharts, date-fns-tz, Supabase, grammY, web-push,
-Serwist, Vitest, Playwright, pnpm.
+Serwist, react-markdown + remark-gfm, sonner, Vitest, Playwright, pnpm.
 
 ## Команды
 - pnpm dev | pnpm build | pnpm lint | pnpm typecheck | pnpm test | pnpm e2e

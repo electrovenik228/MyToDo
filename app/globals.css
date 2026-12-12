@@ -133,3 +133,55 @@
     @apply font-sans;
   }
 }
+
+/* Text from the Markdown editor: the reset above removes all browser styles. */
+@layer components {
+  .markdown {
+    @apply leading-relaxed break-words;
+  }
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    @apply font-semibold;
+  }
+  .markdown h1 {
+    @apply text-xl;
+  }
+  .markdown h2 {
+    @apply text-lg;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
+  .markdown .contains-task-list {
+    @apply list-none pl-0;
+  }
+  .markdown a {
+    @apply text-brand underline underline-offset-2;
+  }
+  .markdown blockquote {
+    @apply border-l-2 pl-3 text-muted-foreground;
+  }
+  .markdown code {
+    @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.9em];
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg bg-muted p-3;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0;
+  }
+  .markdown table {
+    @apply block overflow-x-auto;
+  }
+  .markdown :is(th, td) {
+    @apply border px-2 py-1 text-left;
+  }
+  .markdown img {
+    @apply max-w-full rounded-lg;
+  }
+}

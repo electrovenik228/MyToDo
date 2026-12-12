@@ -123,7 +123,7 @@ docs/                ТЗ и прогресс
 
 Один раз в облачном проекте Supabase, перед первым входом в production.
 
-1. **Миграции.** `pnpm exec supabase link`, затем `pnpm exec supabase db push`.
+1. **Миграции.** `pnpm exec supabase link`, затем `pnpm exec supabase db push --remote`. Без `--remote` команда работает с локальной базой. Новую миграцию применяй до `git push`: код на Vercel сразу ждёт новую схему.
 2. **Vercel → Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAIL`, `APP_URL`. URL — только `https://<ref>.supabase.co`, без `/rest/v1/`.
 3. **Authentication → URL Configuration:**
    - Site URL: значение `APP_URL`;
@@ -155,6 +155,6 @@ docs/                ТЗ и прогресс
 
    Со стандартным шаблоном кода в письме не будет, а ссылка сработает только в том браузере, где её запросили.
 
-6. **Первый вход.** Войди на production-адресе. Встроенная почта Supabase отправляет письма только участникам твоей организации Supabase, поэтому `ALLOWED_EMAIL` должен быть адресом аккаунта Supabase. Лимит — несколько писем в час.
+6. **Почта и первый вход.** В Authentication → Emails → SMTP Settings подключён свой SMTP (Gmail). Встроенная почта Supabase не подходит: она пишет только участникам организации, и шаблоны писем с ней не работают. После настройки войди на production-адресе.
 7. **Закрой регистрацию.** Сразу после первого входа выключи **Allow new users to sign up**. Иначе любой может создать аккаунт через API Supabase. Твоих данных он не увидит, но аккаунт появится.
 8. **Проверь:** вход с чужим адресом отклоняется, вход по ссылке и по коду работает, на iPhone код подходит в установленном приложении.

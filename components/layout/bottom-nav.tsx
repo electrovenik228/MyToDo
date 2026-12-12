@@ -2,12 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { BOTTOM_NAV_ITEMS, isActivePath } from "./nav-items";
 
+/** On /projects/[id] the path is unknown at build time: links first, highlight later. */
 export function BottomNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<Links pathname="" />}>
+      <ActiveLinks />
+    </Suspense>
+  );
+}
 
+function ActiveLinks() {
+  return <Links pathname={usePathname()} />;
+}
+
+function Links({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Основная навигация"

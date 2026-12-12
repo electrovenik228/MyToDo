@@ -20,7 +20,6 @@ import { useThemeCycle } from "./use-theme-cycle";
 const itemClass = "min-h-11 gap-3 px-3 [&_svg:not([class*='size-'])]:size-5";
 
 export function MobileHeader() {
-  const pathname = usePathname();
   const { label: themeLabel, icon: ThemeIcon, cycle } = useThemeCycle();
 
   return (
@@ -41,24 +40,7 @@ export function MobileHeader() {
             <CircleUserRound className="size-6" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            {PROFILE_MENU_ITEMS.map(({ href, label, icon: Icon }) => {
-              const active = isActivePath(pathname, href);
-              return (
-                <DropdownMenuItem
-                  key={href}
-                  className={cn(itemClass, active && "text-brand")}
-                  render={
-                    <Link
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                    />
-                  }
-                >
-                  <Icon aria-hidden />
-                  {label}
-                </DropdownMenuItem>
-              );
-            })}
+            <ProfileLinks />
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className={itemClass}
@@ -80,4 +62,22 @@ export function MobileHeader() {
       </div>
     </header>
   );
+}
+
+/** Separate: it renders only in the open menu, so the path never blocks prerendering. */
+function ProfileLinks() {
+  const pathname = usePathname();
+  return PROFILE_MENU_ITEMS.map(({ href, label, icon: Icon }) => {
+    const active = isActivePath(pathname, href);
+    return (
+      <DropdownMenuItem
+        key={href}
+        className={cn(itemClass, active && "text-brand")}
+        render={<Link href={href} aria-current={active ? "page" : undefined} />}
+      >
+        <Icon aria-hidden />
+        {label}
+      </DropdownMenuItem>
+    );
+  });
 }
