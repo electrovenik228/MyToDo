@@ -80,9 +80,11 @@ describe("project form", () => {
     expect(
       errorPaths({ links: [...links, { title: "Без адреса", url: "" }] }),
     ).toEqual(["links.2.url"]);
-    expect(
-      errorPaths({ links: [{ title: "", url: "javascript:alert(1)" }] }),
-    ).toEqual(["links.0.url"]);
+    for (const url of ["javascript:alert(1)", "не ссылка", "ссылка"]) {
+      expect(errorPaths({ links: [{ title: "", url }] }), url).toEqual([
+        "links.0.url",
+      ]);
+    }
   });
 });
 

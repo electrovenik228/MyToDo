@@ -8,7 +8,11 @@ import {
 } from "./labels";
 
 /** Only http(s): a link like "javascript:…" would run code on click. */
-const httpUrl = z.url({ protocol: /^https?$/ });
+const httpUrl = z
+  .string()
+  // Chrome accepts spaces in a host name and escapes them, Node.js does not.
+  .regex(/^\S+$/)
+  .pipe(z.url({ protocol: /^https?$/, hostname: /^[^%]+\.[^%]+$/ }));
 
 /** Adds the missing "https://" to a typed address. */
 function withProtocol(value: string): string {
