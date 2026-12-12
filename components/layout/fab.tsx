@@ -9,7 +9,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +40,6 @@ const itemClass = "h-14 justify-start gap-3 px-4 text-base";
 
 /** Floating add button: the project form on the board, a menu elsewhere. */
 export function Fab() {
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [status, setStatus] = useState<BoardStatus>("idea");
@@ -53,7 +51,7 @@ export function Fab() {
   }
 
   function add() {
-    if (pathname !== "/projects") {
+    if (window.location.pathname !== "/projects") {
       setMenuOpen(true);
       return;
     }
