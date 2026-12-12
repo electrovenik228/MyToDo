@@ -28,9 +28,9 @@ MyToDo — личное веб-приложение (PWA) для одного п
 3. Функциональные требования
 В приложении семь модулей. У каждого требования есть код, например FR-P-03: на эти коды ссылаются шаги агента (раздел 9) и критерии приёмки (раздел 11).
 3.1 Вход и профиль (FR-A)
-• FR-A-01. Вход по magic link на email через Supabase Auth. Пускать только email из переменной окружения ALLOWED_EMAIL, любой другой — отказ.
-• FR-A-02. Сессия живёт 30 дней, на телефоне повторный вход не нужен.
-• FR-A-03. В настройках: часовой пояс (по умолчанию Asia/Bishkek), время утреннего плана и вечернего итога, привязка Telegram, включение пушей, GitHub-токен.
+• FR-A-01. Вход через Supabase Auth по письму: в нём magic link и код из 6 цифр, работает любой из них. Код нужен на iPhone: ссылка открывается в Safari, а у установленного PWA своя сессия. Пускать только email из переменной окружения ALLOWED_EMAIL, любой другой — отказ. Email проверяется до отправки письма, после перехода по ссылке и при каждом запросе (proxy.ts).
+• FR-A-02. Сессия живёт 30 дней и продлевается, пока приложением пользуются; на телефоне повторный вход не нужен. «Выйти» завершает сессию только на этом устройстве.
+• FR-A-03. В настройках: часовой пояс (по умолчанию Asia/Bishkek), время утреннего плана и вечернего итога, привязка Telegram, включение пушей. GitHub-токена в настройках нет: он хранится только в переменной окружения (раздел 7.1).
 3.2 Проекты (FR-P)
 • FR-P-01. Канбан-доска с колонками: «Идеи», «Потенциальные», «В процессе», «На паузе», «Готово». Отдельный экран «Архив».
 • FR-P-02. Перетаскивание карточек между колонками и внутри колонки (порядок сохраняется). На телефоне — долгое нажатие или меню «Переместить в…».
@@ -171,26 +171,28 @@ mytodo/
 • id uuid (по умолчанию gen_random_uuid()).
 • user_id uuid со ссылкой на auth.users.
 • created_at и updated_at timestamptz, updated_at обновляет триггер.
-• RLS-политика user_id = auth.uid() на select, insert, update и delete.
+• RLS-политика user_id = auth.uid() на select, insert, update и delete. У роли anon нет прав ни на одну таблицу.
+• user_id по умолчанию = auth.uid(). Внешние ключи между таблицами пользователя составные, вместе с user_id: обычные обходят RLS и позволили бы сослаться на чужую строку.
+• Представления — только с security_invoker, чтобы на них действовала RLS.
 Суммы — bigint в сомах. Перечисления — Postgres enum.
 Таблица
 Ключевые поля
 Примечания
 profiles
-timezone, morning_time, midday_time, evening_time, telegram_chat_id, telegram_link_code, push_enabled, telegram_enabled
-Одна строка; создаётся триггером при первом входе
+timezone, morning_time, midday_time, evening_time, telegram_chat_id, telegram_link_code, telegram_link_expires_at, push_enabled, telegram_enabled
+Одна строка; создаётся триггером при появлении пользователя в auth.users, вместе с категориями по умолчанию. Код привязки Telegram действует до telegram_link_expires_at (10 минут)
 projects
 title, type, client, summary, description_md, status, position, priority, deadline, budget, color, tags text[], links jsonb, github_repo («owner/name»), github_branch
-status: idea, potential, in_progress, paused, done, archived. position numeric — порядок в колонке
+status: idea, potential, in_progress, paused, done, archived. position numeric — порядок в колонке. type: client, own, study, course, content. priority: low, medium, high. При удалении проекта его коммиты и журнал удаляются, задачи и операции остаются без проекта
 project_commits
 project_id, sha, message, author, committed_at, url
 Последний коммит = максимальный committed_at; история — для аналитики FR-D-06. Уникальность (project_id, sha)
 project_status_log
 project_id, from_status, to_status, changed_at
-Пишет триггер при смене status
+Пишет триггер при создании проекта (from_status пустой) и при каждой смене status
 tasks
 project_id?, title, notes, due_date date, due_time time, duration_min, priority 1–4, status, position, checklist jsonb, recurrence jsonb, remind_at timestamptz, completed_at
-recurrence: {freq: daily, weekdays, weekly, monthly; days[]; day_of_month}. При выполнении повторяющейся задачи создаётся следующий экземпляр
+recurrence: {freq: daily, weekdays, weekly, monthly; days[]; day_of_month}. При выполнении повторяющейся задачи создаётся следующий экземпляр. completed_at заполнен только при status = done. Этап 5: добавить связь экземпляров одной серии, чтобы следующий не создавался дважды
 goals
 period (week, month), period_start date, title, target_value, current_value, unit
 Цели недели и месяца
@@ -202,32 +204,32 @@ habit_id, log_date date, value int
 Уникальность (habit_id, log_date); отметка = upsert
 categories
 kind (income, expense), name, icon, archived
-Сид с категориями из FR-F-02
+Категории из FR-F-02 создаёт триггер вместе с профилем. Используемую категорию нельзя удалить, только архивировать
 transactions
 kind, amount > 0, category_id, project_id?, occurred_on date, note, source (app, telegram), debt_payment_id?
-Знак не хранится: направление задаёт kind
+Знак не хранится: направление задаёт kind, и он должен совпадать с kind категории. debt_payment_id уникален: один платёж — одна операция; при удалении платежа операция удаляется
 recurring_payments
 title, amount, category_id, day_of_month, active
-Подписки и регулярные платежи
+Подписки и регулярные платежи; только категории расходов. Если в месяце нет такого дня — последний день месяца. Этап 7: добавить связь операции с регулярным платежом, чтобы списание не записалось дважды
 budgets
 category_id, month date (1-е число), limit_amount
-Уникальность (category_id, month)
+Уникальность (category_id, month); только категории расходов
 debts
 direction (i_owe, owed_to_me), counterparty, amount, opened_on, due_on, note, status (open, closed)
-Остаток = amount − сумма платежей (view debts_with_balance)
+Остаток = amount − сумма платежей (view debts_with_balance). status считает триггер, вручную он не меняется. amount не может стать меньше уже выплаченного
 debt_payments
-debt_id, amount, paid_on, transaction_id?
-Триггер закрывает долг при остатке 0
+debt_id, amount, paid_on
+Триггер закрывает долг при остатке 0, отклоняет переплату (строка долга блокируется, параллельные платежи ждут друг друга) и снова открывает долг, если платёж уменьшен или удалён. Связь с операцией — в transactions.debt_payment_id
 push_subscriptions
 endpoint, p256dh, auth, user_agent
 Несколько устройств
 notification_log
 kind, ref_id, channel, scheduled_for, sent_at
-Уникальность (kind, ref_id, channel, scheduled_for) — одно напоминание не уйдёт дважды
+Уникальность (user_id, kind, ref_id, channel, scheduled_for) с NULLS NOT DISTINCT — одно напоминание не уйдёт дважды. У сводок ref_id пустой, без NULLS NOT DISTINCT их дубли прошли бы. kind: morning, midday, evening, task, habit, debt, recurring_payment
 Аналитику считают SQL-представления (views) и RPC-функции, а не клиент: v_month_cashflow, v_expense_by_category, v_income_by_project, v_task_completion_daily, v_habit_completion, v_project_cycle_time. Так графики грузятся одним запросом.
 7. Интеграции
 7.1 GitHub: последний коммит
-1.  Доступ — fine-grained Personal Access Token владельца с правами на чтение: Contents и Metadata. Для автосоздания вебхуков добавить право на запись в Webhooks. Токен хранится в GITHUB_TOKEN, не в базе.
+1.  Доступ — fine-grained Personal Access Token владельца с правами на чтение: Contents и Metadata. Для автосоздания вебхуков добавить право на запись в Webhooks. Токен хранится только в переменной окружения GITHUB_TOKEN: ни в базе, ни в настройках приложения его нет.
 2.  При сохранении проекта с полем github_repo сервер проверяет доступность репозитория. Затем забирает последний коммит запросом GET /repos/{owner}/{repo}/commits?sha={branch}&per_page=1 и пишет его в project_commits. Пустая ветка означает ветку по умолчанию.
 3.  Вебхук: при сохранении проекта сервер создаёт его через API: событие push, URL /api/github/webhook, секрет GITHUB_WEBHOOK_SECRET. Если прав не хватает, показать инструкцию, как добавить его вручную в настройках репозитория.
 4.  /api/github/webhook проверяет подпись X-Hub-Signature-256 (HMAC-SHA256, сравнение за постоянное время). Затем ищет проект по repository.full_name. Все коммиты из commits[] сохраняются в project_commits. Push в другую ветку игнорируется. Ответ — 200 за менее чем 10 с.
@@ -437,3 +439,19 @@ APP_URL
 Открытые вопросы
 • Имя и домен приложения: «MyToDo» — рабочее название; по умолчанию адрес *.vercel.app.
 • Переносить ли текущие задачи из Todoist вручную до запуска или ждать импорта из версии 2.
+Changelog
+Что изменилось в ТЗ и почему.
+13.12.2026, этап 2
+• FR-A-01: к magic link добавлен код из 6 цифр. На iPhone ссылка открывается в Safari, и установленное приложение остаётся без входа.
+• FR-A-01: email проверяется и при каждом запросе. Публичный ключ позволяет создать аккаунт в обход нашей формы. Проверка живёт в proxy.ts: так в Next.js 16 называется middleware.
+• FR-A-02: уточнено, что 30 дней продлеваются при использовании, а выход действует на одно устройство.
+• FR-A-03: GitHub-токен убран из настроек. Это противоречило разделу 7.1, токен живёт только в GITHUB_TOKEN.
+• Раздел 6, общие правила: составные внешние ключи с user_id, нет прав у anon, security_invoker у представлений. Обычные внешние ключи и представления обходят RLS.
+• profiles: добавлен telegram_link_expires_at. Код действует 10 минут, а хранить срок было негде.
+• project_status_log: запись появляется и при создании проекта. Иначе у проекта, созданного сразу «В процессе», нет даты начала для FR-D-06.
+• debt_payments: убран transaction_id. Он дублировал transactions.debt_payment_id, и две ссылки могли разойтись.
+• debts: статус только вычисляется. Описаны переплата, повторное открытие и параллельные платежи.
+• categories, transactions, recurring_payments, budgets: используемую категорию можно только архивировать, её kind должен совпадать с операцией.
+• projects: описано, что остаётся после удаления проекта.
+• notification_log: в уникальный ключ добавлены user_id и NULLS NOT DISTINCT. Пустые ref_id считались разными, и сводки могли уходить дважды.
+• Отложено: связь экземпляров повторяющейся задачи (этап 5) и связь операции с регулярным платежом (этап 7). Обе нужны против дублей.
