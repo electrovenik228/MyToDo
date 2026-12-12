@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { parseMoney } from "@/lib/money";
-import { PRIORITIES, PROJECT_COLORS, PROJECT_TYPES } from "./labels";
+import {
+  PRIORITIES,
+  PROJECT_COLORS,
+  PROJECT_TYPES,
+  type ProjectColor,
+} from "./labels";
 
 /** Only http(s): a link like "javascript:…" would run code on click. */
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -21,6 +26,11 @@ export function parseLinks(value: unknown): ProjectLink[] {
     const parsed = linkSchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+/** The column is free text: an unknown name means no color. */
+export function parseColor(value: unknown): ProjectColor | null {
+  return z.enum(PROJECT_COLORS).nullable().catch(null).parse(value);
 }
 
 /** Accepts "owner/name", an https link or a git@ address; returns "owner/name". */
