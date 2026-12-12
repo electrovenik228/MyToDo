@@ -244,7 +244,7 @@ kind, ref_id, channel, scheduled_for, sent_at
     ◦ Если категория не угадана — бот присылает кнопки с категориями.
     ◦ После записи — кнопка «Отменить» (работает 5 минут).
 7.3 Web Push
-1.  VAPID-ключи генерируются один раз (npx web-push generate-vapid-keys) и лежат в VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
+1.  VAPID-ключи генерируются один раз (npx web-push generate-vapid-keys) и лежат в NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
 2.  Кнопка «Включить уведомления» в настройках — запрос разрешения только по нажатию. На iPhone пуши работают только у PWA, добавленного на главный экран, — показать подсказку.
 3.  При ответе 404 или 410 от push-сервиса подписка удаляется. Клик по уведомлению открывает нужный экран.
 7.4 Планировщик напоминаний
