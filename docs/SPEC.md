@@ -226,6 +226,7 @@ endpoint, p256dh, auth, user_agent
 notification_log
 kind, ref_id, channel, scheduled_for, sent_at
 Уникальность (user_id, kind, ref_id, channel, scheduled_for) с NULLS NOT DISTINCT — одно напоминание не уйдёт дважды. У сводок ref_id пустой, без NULLS NOT DISTINCT их дубли прошли бы. kind: morning, midday, evening, task, habit, debt, recurring_payment
+Представление project_stats (project_id, tasks_total, tasks_done, income, expense) считает прогресс задач и деньги по каждому проекту для FR-P-05 и карточек доски.
 Аналитику считают SQL-представления (views) и RPC-функции, а не клиент: v_month_cashflow, v_expense_by_category, v_income_by_project, v_task_completion_daily, v_habit_completion, v_project_cycle_time. Так графики грузятся одним запросом.
 7. Интеграции
 7.1 GitHub: последний коммит
@@ -334,7 +335,7 @@ kind, ref_id, channel, scheduled_for, sent_at
 ## Стек (не менять без спроса)
 Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query,
 React Hook Form + Zod, dnd-kit, Recharts, date-fns-tz, Supabase, grammY, web-push,
-Serwist, Vitest, Playwright, pnpm.
+Serwist, react-markdown + remark-gfm, sonner, Vitest, Playwright, pnpm.
 
 ## Команды
 - pnpm dev | pnpm build | pnpm lint | pnpm typecheck | pnpm test | pnpm e2e
@@ -389,7 +390,7 @@ Serwist, Vitest, Playwright, pnpm.
 Работают два окружения:
 • Локальное — Supabase в Docker через supabase start.
 • Production — облачный проект Supabase + Vercel.
-Превью-деплои Vercel подключены к той же production-базе, поэтому на них проверяют интерфейс, а миграции из ветки в базу до merge не применяют. Миграции в production применяются вручную командой supabase db push после проверки локально.
+Превью-деплои Vercel подключены к той же production-базе, поэтому на них проверяют интерфейс, а миграции из ветки в базу до merge не применяют. Миграции в production применяются вручную командой supabase db push --remote после проверки локально и до git push: новый код сразу ждёт новую схему.
 Переменные окружения
 Переменная
 Где взять
@@ -441,6 +442,10 @@ APP_URL
 • Переносить ли текущие задачи из Todoist вручную до запуска или ждать импорта из версии 2.
 Changelog
 Что изменилось в ТЗ и почему.
+13.12.2026, этап 3
+• Раздел 6: добавлено представление project_stats. Без него доска скачивала бы все задачи и операции, чтобы посчитать прогресс и деньги.
+• Раздел 10, стек: добавлены react-markdown с remark-gfm (описание проекта, без сырого HTML) и sonner (тосты).
+• Раздел 12: у supabase db push появился флаг --remote. Без него текущая версия CLI работает с локальной базой.
 13.12.2026, этап 2
 • FR-A-01: к magic link добавлен код из 6 цифр. На iPhone ссылка открывается в Safari, и установленное приложение остаётся без входа.
 • FR-A-01: email проверяется и при каждом запросе. Публичный ключ позволяет создать аккаунт в обход нашей формы. Проверка живёт в proxy.ts: так в Next.js 16 называется middleware.
