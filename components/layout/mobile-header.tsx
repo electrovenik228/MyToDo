@@ -1,8 +1,9 @@
 "use client";
 
-import { CircleUserRound } from "lucide-react";
+import { CircleUserRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { startTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { isActivePath, PROFILE_MENU_ITEMS } from "./nav-items";
 import { useThemeCycle } from "./use-theme-cycle";
@@ -65,6 +67,13 @@ export function MobileHeader() {
             >
               <ThemeIcon aria-hidden />
               {themeLabel}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={itemClass}
+              onClick={() => startTransition(() => signOut())}
+            >
+              <LogOut aria-hidden />
+              Выйти
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
