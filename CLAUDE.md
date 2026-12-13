@@ -7,7 +7,7 @@
 
 ## Стек (не менять без спроса)
 Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, next-themes, TanStack Query,
-React Hook Form + Zod, dnd-kit, Recharts, date-fns-tz, Supabase, grammY, web-push,
+React Hook Form + Zod, dnd-kit, Recharts, date-fns-tz, Supabase, @octokit/rest, grammY, web-push,
 Serwist, react-markdown + remark-gfm, sonner, Vitest, Playwright, pnpm.
 
 ## Команды

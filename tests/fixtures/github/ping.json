@@ -1,0 +1,16 @@
+{
+  "zen": "Keep it logically awesome.",
+  "hook_id": 987654321,
+  "hook": {
+    "type": "Repository",
+    "id": 987654321,
+    "events": ["push"],
+    "active": true
+  },
+  "repository": {
+    "id": 123456789,
+    "full_name": "Me/Site",
+    "default_branch": "main"
+  },
+  "sender": { "login": "me", "id": 1 }
+}

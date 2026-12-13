@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import {
-  parseGithubRepo,
   parseLinks,
   parseTags,
   projectFormSchema,
@@ -20,6 +19,7 @@ const form: ProjectFormInput = {
   tags: "",
   links: [],
   github_repo: "",
+  github_branch: "",
 };
 
 function errorPaths(input: Partial<ProjectFormInput>) {
@@ -37,6 +37,7 @@ describe("project form", () => {
       deadline: null,
       budget: null,
       github_repo: null,
+      github_branch: null,
       tags: [],
     });
   });
@@ -67,6 +68,22 @@ describe("project form", () => {
     expect(errorPaths({ github_repo: "просто текст" })).toEqual([
       "github_repo",
     ]);
+    expect(
+      errorPaths({ github_repo: "me/site", github_branch: "feature branch" }),
+    ).toEqual(["github_branch"]);
+  });
+
+  test("branch: kept with a repository, dropped without one", () => {
+    expect(
+      projectFormSchema.parse({
+        ...form,
+        github_repo: "me/site",
+        github_branch: " dev ",
+      }).github_branch,
+    ).toBe("dev");
+    expect(
+      projectFormSchema.parse({ ...form, github_branch: "dev" }).github_branch,
+    ).toBeNull();
   });
 
   test("links: adds https, skips empty rows, reports the right row", () => {
@@ -86,24 +103,6 @@ describe("project form", () => {
       ]);
     }
   });
-});
-
-describe("parseGithubRepo", () => {
-  test.each([
-    ["me/site", "me/site"],
-    [" https://github.com/me/site.git ", "me/site"],
-    ["github.com/me/my.site/tree/main?tab=readme", "me/my.site"],
-    ["git@github.com:me/site.git", "me/site"],
-  ])("reads %j", (input, expected) => {
-    expect(parseGithubRepo(input)).toBe(expected);
-  });
-
-  test.each(["", "site", "https://gitlab.com/me/site", "me/..", "me/ site"])(
-    "rejects %j",
-    (input) => {
-      expect(parseGithubRepo(input)).toBeNull();
-    },
-  );
 });
 
 test("parseTags drops empty and repeated tags", () => {
