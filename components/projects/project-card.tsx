@@ -6,6 +6,7 @@ import type { Project, ProjectStats } from "@/lib/projects/queries";
 import { parseColor } from "@/lib/projects/schemas";
 import { cn } from "@/lib/utils";
 import { GithubIcon } from "./github-icon";
+import { CardCommit } from "./project-github";
 import { Deadline, Priority, Tags, TaskProgress } from "./project-meta";
 
 type ProjectCardProps = {
@@ -81,6 +82,7 @@ export function ProjectCard({
         </div>
         <Tags tags={project.tags} />
         <TaskProgress stats={stats} />
+        {project.github_repo && <CardCommit projectId={project.id} />}
       </div>
     </article>
   );

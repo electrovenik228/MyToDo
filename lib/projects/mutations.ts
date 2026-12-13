@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { TablesUpdate } from "@/lib/database.types";
+import { removeUnusedGithubHooks } from "@/lib/github/actions";
 import { createClient } from "@/lib/supabase/client";
 import { STATUS_LABELS, type ProjectStatus } from "./labels";
 import { topPosition, type PositionChange } from "./position";
@@ -203,7 +204,12 @@ export function useDeleteProject() {
       applyToList(queryClient, (projects) =>
         projects.filter((project) => project.id !== id),
       ),
-    onSuccess: () => toast.success("Проект удалён"),
+    onSuccess: (_data, id, context) => {
+      toast.success("Проект удалён");
+      const deleted = context.previous?.find((project) => project.id === id);
+      // Its repository may need no webhook any more. Failures wait for the next save.
+      if (deleted?.github_repo) void removeUnusedGithubHooks().catch(() => {});
+    },
     onError: (_error, _id, context) =>
       rollback("Не получилось удалить. Попробуй ещё раз.", context),
     onSettled: refresh,

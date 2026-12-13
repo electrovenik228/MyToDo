@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,10 +11,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { checkGithubRepo } from "@/lib/github/actions";
+import { useConnectGithub } from "@/lib/github/queries";
 import { STATUS_LABELS, type BoardStatus } from "@/lib/projects/labels";
 import { useCreateProject, useUpdateProject } from "@/lib/projects/mutations";
 import type { Project } from "@/lib/projects/queries";
-import { ProjectForm } from "./project-form";
+import type { ProjectFormData } from "@/lib/projects/schemas";
+import { ProjectForm, type SetFieldError } from "./project-form";
 
 type ProjectFormDialogProps = {
   open: boolean;
@@ -31,12 +34,49 @@ export function ProjectFormDialog({
   const router = useRouter();
   const create = useCreateProject();
   const update = useUpdateProject();
-  const pending = create.isPending || update.isPending;
+  const connect = useConnectGithub();
+  const [checking, setChecking] = useState(false);
+  const pending = checking || create.isPending || update.isPending;
   const project = "project" in target ? target.project : undefined;
 
   const onError = () => {
     toast.error("Не получилось сохранить. Попробуй ещё раз.");
   };
+
+  /**
+   * A new or changed repository is checked before saving. Returns the values to
+   * save with GitHub's spelling of the name, or null when the form shows an error.
+   */
+  async function checkRepo(
+    values: ProjectFormData,
+    setError: SetFieldError,
+  ): Promise<ProjectFormData | null> {
+    if (!values.github_repo || !githubChanged(values)) return values;
+    setChecking(true);
+    try {
+      const result = await checkGithubRepo({
+        repo: values.github_repo,
+        branch: values.github_branch,
+      });
+      if (!result.ok) {
+        setError(result.field, result.message);
+        return null;
+      }
+      return { ...values, github_repo: result.repo };
+    } catch {
+      toast.error("Не получилось проверить репозиторий. Попробуй ещё раз.");
+      return null;
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function githubChanged(values: ProjectFormData) {
+    return (
+      values.github_repo !== (project?.github_repo ?? null) ||
+      values.github_branch !== (project?.github_branch ?? null)
+    );
+  }
 
   return (
     <Dialog
@@ -78,13 +118,26 @@ export function ProjectFormDialog({
           <ProjectForm
             id={formId}
             project={project}
-            onSubmit={(values) => {
+            onSubmit={async (typed, setError) => {
               // A second Enter while the first save is on its way.
               if (pending) return;
+              const values = await checkRepo(typed, setError);
+              if (!values) return;
+              // Commits, webhook and removal of the old one: after the save, never blocking it.
+              const changed = githubChanged(values);
+              const afterSave = (id: string) => {
+                if (changed) connect.mutate({ id, afterSave: true });
+              };
               if ("project" in target) {
                 update.mutate(
                   { id: target.project.id, values },
-                  { onSuccess: () => onOpenChange(false), onError },
+                  {
+                    onSuccess: ({ id }) => {
+                      onOpenChange(false);
+                      afterSave(id);
+                    },
+                    onError,
+                  },
                 );
                 return;
               }
@@ -93,6 +146,7 @@ export function ProjectFormDialog({
                 {
                   onSuccess: ({ id }) => {
                     onOpenChange(false);
+                    afterSave(id);
                     toast.success("Проект добавлен", {
                       action: {
                         label: "Открыть",

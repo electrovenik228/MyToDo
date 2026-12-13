@@ -78,7 +78,10 @@ test("the view shows the newest commit of the current repository only", async ()
 
 test("a project without commits is listed with an empty commit", async () => {
   const id = await createProject("me/empty");
-  expect(await latest(id)).toMatchObject({ sha: null, github_repo: "me/empty" });
+  expect(await latest(id)).toMatchObject({
+    sha: null,
+    github_repo: "me/empty",
+  });
 });
 
 test("a project without a repository is not in the view", async () => {
