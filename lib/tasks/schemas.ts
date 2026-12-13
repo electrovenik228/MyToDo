@@ -120,4 +120,5 @@ export const goalFormSchema = z
     unit: z.string().trim().max(30),
   })
   .strict();
+export type GoalFormInput = z.input<typeof goalFormSchema>;
 export type GoalFormData = z.output<typeof goalFormSchema>;
