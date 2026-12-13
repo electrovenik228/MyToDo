@@ -28,6 +28,7 @@ const TABLES = Object.keys({
   debt_payments: 1,
   push_subscriptions: 1,
   notification_log: 1,
+  github_webhooks: 1,
 } satisfies Record<TableName, 1>) as TableName[];
 
 const PERMISSION_DENIED = "42501";
@@ -47,8 +48,8 @@ afterAll(async () => {
   await Promise.all([deleteUser(userA), deleteUser(userB)]);
 });
 
-test("there are 16 tables", () => {
-  expect(TABLES).toHaveLength(16);
+test("there are 17 tables", () => {
+  expect(TABLES).toHaveLength(17);
 });
 
 describe.each(TABLES)("%s", (table) => {
@@ -103,6 +104,24 @@ test("the debts view follows RLS", async () => {
   );
   expect(other).toEqual([]);
   const anon = await anonClient().from("debts_with_balance").select("id");
+  expect(anon.error?.code).toBe(PERMISSION_DENIED);
+});
+
+test("the GitHub view follows RLS", async () => {
+  await must(
+    userB.client
+      .from("projects")
+      .update({ github_repo: "me/site" })
+      .eq("id", rowsB.projects)
+      .select("id"),
+  );
+  const own = await must(
+    userB.client.from("project_github").select("project_id"),
+  );
+  expect(own).toHaveLength(1);
+  const other = await must(userA.client.from("project_github").select("*"));
+  expect(other).toEqual([]);
+  const anon = await anonClient().from("project_github").select("project_id");
   expect(anon.error?.code).toBe(PERMISSION_DENIED);
 });
 

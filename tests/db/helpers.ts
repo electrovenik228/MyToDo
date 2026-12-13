@@ -50,7 +50,7 @@ export async function must<T>(
   return data;
 }
 
-/** Puts at least one row into each of the 16 tables; returns one id per table. */
+/** Puts at least one row into each of the 17 tables; returns one id per table. */
 export async function fillAllTables({
   id: user_id,
   client,
@@ -86,6 +86,7 @@ export async function fillAllTables({
         author: "me",
         committed_at: "2026-12-01T00:00:00Z",
         url: "https://example.com",
+        repo: "me/site",
       })
       .select("id")
       .single(),
@@ -182,6 +183,13 @@ export async function fillAllTables({
       .select("id")
       .single(),
   );
+  const { id: github_webhooks } = await must(
+    client
+      .from("github_webhooks")
+      .insert({ repo: "me/site", hook_id: 1 })
+      .select("id")
+      .single(),
+  );
   // As in production: cron writes with the service role and names the user.
   const { id: notification_log } = await must(
     adminClient()
@@ -213,5 +221,6 @@ export async function fillAllTables({
     debt_payments,
     push_subscriptions,
     notification_log,
+    github_webhooks,
   };
 }
