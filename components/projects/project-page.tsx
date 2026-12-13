@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { use, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LoadError } from "@/components/load-error";
@@ -42,8 +42,8 @@ import {
 import { parseColor, parseLinks } from "@/lib/projects/schemas";
 import { cn } from "@/lib/utils";
 import { DeleteDialog } from "./delete-dialog";
-import { GithubIcon } from "./github-icon";
 import { Deadline, Priority, Tags } from "./project-meta";
+import { GithubTab } from "./project-github";
 import { ProjectMoney } from "./project-money";
 import { ProjectTasks } from "./project-tasks";
 import { ProjectsSkeleton } from "./projects-skeleton";
@@ -95,13 +95,19 @@ export function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   return <ProjectDetails project={project} />;
 }
 
+const TABS = ["about", "tasks", "money", "github"] as const;
+
 function ProjectDetails({ project }: { project: Project }) {
   const { data: allStats } = useProjectStats();
   const stats = allStats?.[project.id] ?? NO_STATS;
+  // ?tab=github: a toast after saving leads straight to the manual webhook steps.
+  const requested = useSearchParams().get("tab");
+  const tab = TABS.find((value) => value === requested) ?? "about";
   return (
     <>
       <ProjectHeader project={project} />
-      <Tabs defaultValue="about">
+      {/* The key opens the tab again when the link comes while the page is open. */}
+      <Tabs key={tab} defaultValue={tab}>
         <TabsList className="mb-2 h-11! w-full md:w-fit">
           {[
             ["about", "Описание"],
@@ -124,7 +130,7 @@ function ProjectDetails({ project }: { project: Project }) {
           <ProjectMoney projectId={project.id} stats={stats} />
         </TabsContent>
         <TabsContent value="github" className="text-base">
-          <Github project={project} />
+          <GithubTab project={project} />
         </TabsContent>
       </Tabs>
     </>
@@ -306,29 +312,6 @@ function About({ project }: { project: Project }) {
         </p>
       )}
       <StatusHistory projectId={project.id} />
-    </div>
-  );
-}
-
-function Github({ project }: { project: Project }) {
-  return (
-    <div className="flex flex-col items-start gap-4">
-      {project.github_repo ? (
-        <a
-          href={`https://github.com/${project.github_repo}`}
-          target="_blank"
-          rel="noreferrer"
-          className={outlineLinkClass}
-        >
-          <GithubIcon className="size-4" />
-          <span className="truncate">{project.github_repo}</span>
-        </a>
-      ) : (
-        <p>Репозиторий не указан. Добавь его кнопкой «Изменить».</p>
-      )}
-      <p className="text-muted-foreground">
-        Последние коммиты: появится на этапе 4.
-      </p>
     </div>
   );
 }

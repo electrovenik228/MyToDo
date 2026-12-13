@@ -25,3 +25,18 @@ export function formatMoment(iso: string): string {
 export function isPastDay(day: string, now: Date = new Date()): boolean {
   return day < today(now);
 }
+
+/**
+ * How long ago, short: "только что", "5 мин назад", "2 ч назад", "3 дн назад";
+ * a week and older is the date itself. A moment in the future reads as "только что".
+ */
+export function formatAgo(iso: string, now: Date = new Date()): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "только что";
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ч назад`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} дн назад`;
+  return formatDay(formatInTimeZone(iso, TIME_ZONE, "yyyy-MM-dd"), now);
+}

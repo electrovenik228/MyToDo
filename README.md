@@ -59,7 +59,7 @@ SUPABASE_SERVICE_ROLE_KEY=      # SERVICE_ROLE_KEY
 APP_URL=http://localhost:3000
 ```
 
-`ALLOWED_EMAIL` берётся из `.env.local`.
+`ALLOWED_EMAIL`, `GITHUB_TOKEN` и `GITHUB_WEBHOOK_SECRET` берутся из `.env.local`. Поэтому `pnpm dev` читает настоящие репозитории, но вебхуки не создаёт и не удаляет: с `APP_URL` на localhost приложение их не трогает.
 
 ```bash
 pnpm exec supabase db reset   # пересоздать локальную базу из миграций, данные сотрутся
@@ -97,7 +97,7 @@ pnpm exec supabase stop       # остановить, данные сохран�
 pnpm exec playwright install chromium
 ```
 
-`pnpm e2e` сам собирает приложение и запускает его на порту 3100, поэтому `pnpm dev` можно не останавливать. После e2e в `.next` остаётся сборка с локальными ключами: перед `pnpm start` запусти `pnpm build`.
+`pnpm e2e` сам собирает приложение и запускает его на порту 3100, поэтому `pnpm dev` можно не останавливать. Вместо GitHub приложение в e2e ходит в заглушку на порту 3101 с ненастоящим токеном. После e2e в `.next` остаётся сборка с локальными ключами: перед `pnpm start` запусти `pnpm build`.
 
 ## Структура
 
@@ -105,15 +105,18 @@ pnpm exec playwright install chromium
 app/(auth)/login/    вход
 app/(app)/           экраны приложения, только после входа
 app/auth/callback/   сюда ведёт ссылка из письма
+app/api/github/      вебхук GitHub: без сессии, проверяет подпись
 proxy.ts             проверка входа на каждом запросе (бывший middleware)
 components/ui/       компоненты shadcn/ui
 components/layout/   навигация, шапка, кнопка «+», тема
 lib/                 общая логика
 lib/supabase/        клиенты Supabase для сервера, браузера и proxy
+lib/github/          GitHub: разбор адреса, Octokit, синхронизация, вебхук
 supabase/            миграции, настройки и шаблон письма
 tests/unit/          юнит-тесты
 tests/db/            тесты базы
-tests/e2e/           тесты в браузере
+tests/e2e/           тесты в браузере и заглушка GitHub API
+tests/fixtures/      примеры payload от GitHub
 docs/                ТЗ и прогресс
 ```
 

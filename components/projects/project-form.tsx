@@ -48,6 +48,7 @@ function toInput(project?: Project): ProjectFormInput {
     tags: project?.tags.join(", ") ?? "",
     links: parseLinks(project?.links),
     github_repo: project?.github_repo ?? "",
+    github_branch: project?.github_branch ?? "",
   };
 }
 
@@ -55,8 +56,14 @@ type ProjectFormProps = {
   /** The submit button lives in the dialog header and refers to this id. */
   id: string;
   project?: Project;
-  onSubmit: (values: ProjectFormData) => void;
+  /** `setError` shows what the server found wrong, e.g. a repository GitHub does not know. */
+  onSubmit: (values: ProjectFormData, setError: SetFieldError) => void;
 };
+
+export type SetFieldError = (
+  field: "github_repo" | "github_branch",
+  message: string,
+) => void;
 
 export function ProjectForm({ id, project, onSubmit }: ProjectFormProps) {
   const {
@@ -64,6 +71,7 @@ export function ProjectForm({ id, project, onSubmit }: ProjectFormProps) {
     control,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<ProjectFormInput, unknown, ProjectFormData>({
     resolver: zodResolver(projectFormSchema),
@@ -80,12 +88,23 @@ export function ProjectForm({ id, project, onSubmit }: ProjectFormProps) {
       id={id}
       noValidate
       className="flex flex-col gap-4"
-      onSubmit={handleSubmit(onSubmit, (invalid) => {
-        // A hidden field with an error would look like a dead button.
-        if (invalid.budget || invalid.links || invalid.github_repo) {
-          setShowMore(true);
-        }
-      })}
+      onSubmit={handleSubmit(
+        (values) =>
+          onSubmit(values, (field, message) =>
+            setError(field, { message }, { shouldFocus: true }),
+          ),
+        (invalid) => {
+          // A hidden field with an error would look like a dead button.
+          if (
+            invalid.budget ||
+            invalid.links ||
+            invalid.github_repo ||
+            invalid.github_branch
+          ) {
+            setShowMore(true);
+          }
+        },
+      )}
     >
       <Field label="Название" error={errors.title?.message}>
         {(props) => (
@@ -239,6 +258,18 @@ export function ProjectForm({ id, project, onSubmit }: ProjectFormProps) {
               autoCapitalize="none"
               spellCheck={false}
               placeholder="owner/name или ссылка"
+            />
+          )}
+        </Field>
+        <Field label="Ветка" error={errors.github_branch?.message}>
+          {(props) => (
+            <Input
+              {...props}
+              {...register("github_branch")}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="по умолчанию"
             />
           )}
         </Field>

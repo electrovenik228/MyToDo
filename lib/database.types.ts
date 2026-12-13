@@ -199,6 +199,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      github_webhooks: {
+        Row: {
+          created_at: string;
+          hook_id: number;
+          id: string;
+          repo: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          hook_id: number;
+          id?: string;
+          repo: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          hook_id?: number;
+          id?: string;
+          repo?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       goals: {
         Row: {
           created_at: string;
@@ -421,6 +449,7 @@ export type Database = {
           id: string;
           message: string;
           project_id: string;
+          repo: string;
           sha: string;
           updated_at: string;
           url: string;
@@ -434,6 +463,7 @@ export type Database = {
           id?: string;
           message: string;
           project_id: string;
+          repo: string;
           sha: string;
           updated_at?: string;
           url: string;
@@ -446,12 +476,20 @@ export type Database = {
           id?: string;
           message?: string;
           project_id?: string;
+          repo?: string;
           sha?: string;
           updated_at?: string;
           url?: string;
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "project_commits_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_github";
+            referencedColumns: ["user_id", "project_id"];
+          },
           {
             foreignKeyName: "project_commits_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
@@ -505,6 +543,13 @@ export type Database = {
             foreignKeyName: "project_status_log_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_github";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "project_status_log_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "project_stats";
             referencedColumns: ["user_id", "project_id"];
           },
@@ -526,7 +571,10 @@ export type Database = {
           deadline: string | null;
           description_md: string | null;
           github_branch: string | null;
+          github_error: string | null;
+          github_hook_missing: boolean;
           github_repo: string | null;
+          github_synced_at: string | null;
           id: string;
           links: NonNullable<Json>;
           position: number;
@@ -548,7 +596,10 @@ export type Database = {
           deadline?: string | null;
           description_md?: string | null;
           github_branch?: string | null;
+          github_error?: string | null;
+          github_hook_missing?: boolean;
           github_repo?: string | null;
+          github_synced_at?: string | null;
           id?: string;
           links?: NonNullable<Json>;
           position?: number;
@@ -569,7 +620,10 @@ export type Database = {
           deadline?: string | null;
           description_md?: string | null;
           github_branch?: string | null;
+          github_error?: string | null;
+          github_hook_missing?: boolean;
           github_repo?: string | null;
+          github_synced_at?: string | null;
           id?: string;
           links?: NonNullable<Json>;
           position?: number;
@@ -730,6 +784,13 @@ export type Database = {
             foreignKeyName: "tasks_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_github";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "tasks_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "project_stats";
             referencedColumns: ["user_id", "project_id"];
           },
@@ -805,6 +866,13 @@ export type Database = {
             foreignKeyName: "transactions_user_id_project_id_fkey";
             columns: ["user_id", "project_id"];
             isOneToOne: false;
+            referencedRelation: "project_github";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "transactions_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
             referencedRelation: "project_stats";
             referencedColumns: ["user_id", "project_id"];
           },
@@ -833,6 +901,24 @@ export type Database = {
           paid: number | null;
           status: Database["public"]["Enums"]["debt_status"];
           updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      project_github: {
+        Row: {
+          author: string | null;
+          committed_at: string | null;
+          github_branch: string | null;
+          github_error: string | null;
+          github_hook_missing: boolean;
+          github_repo: string | null;
+          github_synced_at: string | null;
+          message: string | null;
+          project_id: string;
+          sha: string | null;
+          url: string | null;
           user_id: string;
         };
         ComputedFields: never;
