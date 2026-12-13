@@ -104,6 +104,12 @@ function devNotice() {
   }
 }
 
+/** A webhook added by hand may differ in case or a trailing slash. */
+const sameUrl = (url: string | null, target: string) =>
+  url !== null &&
+  url.replace(/\/+$/, "").toLowerCase() ===
+    target.replace(/\/+$/, "").toLowerCase();
+
 /** Creates the push webhook unless one already points at us. */
 export async function ensureWebhook(
   api: GithubApi,
@@ -117,7 +123,7 @@ export async function ensureWebhook(
   if (!secret) return { result: "manual" };
   try {
     const hooks = await api.listHooks(repo);
-    if (hooks.some((hook) => hook.url === target)) {
+    if (hooks.some((hook) => sameUrl(hook.url, target))) {
       return { result: "ok", createdId: null };
     }
     return {

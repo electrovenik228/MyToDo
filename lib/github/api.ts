@@ -58,8 +58,12 @@ export function toGithubError(error: unknown): GithubError {
   if (error instanceof GithubError) return error;
   if (!isRequestError(error)) return new GithubError("unknown", null);
   const { status } = error;
-  const remaining = error.response?.headers?.["x-ratelimit-remaining"];
-  if (status === 429 || (status === 403 && String(remaining) === "0")) {
+  const headers = error.response?.headers ?? {};
+  // The secondary limit answers 403 with retry-after instead of a zero count.
+  const limited =
+    String(headers["x-ratelimit-remaining"]) === "0" ||
+    headers["retry-after"] !== undefined;
+  if (status === 429 || (status === 403 && limited)) {
     return new GithubError("rate_limited", status);
   }
   if (status === 401) return new GithubError("bad_token", status);

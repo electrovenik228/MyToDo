@@ -84,7 +84,9 @@ describe("ensureWebhook", () => {
 
   test("does not create a second one", async () => {
     const api = fakeApi({
-      listHooks: vi.fn(async () => [{ id: 7, url: TARGET }]),
+      listHooks: vi.fn(async () => [
+        { id: 7, url: `${TARGET.toUpperCase().replace("HTTPS", "https")}/` },
+      ]),
     });
     expect(await ensureWebhook(api, settings, "me/site")).toEqual({
       result: "ok",
@@ -159,6 +161,7 @@ describe("toGithubError", () => {
     [requestError(401), "bad_token"],
     [requestError(403, { "x-ratelimit-remaining": "0" }), "rate_limited"],
     [requestError(429), "rate_limited"],
+    [requestError(403, { "retry-after": "60" }), "rate_limited"],
     [requestError(500), "unknown"],
     [new Error("network"), "unknown"],
     [null, "unknown"],
