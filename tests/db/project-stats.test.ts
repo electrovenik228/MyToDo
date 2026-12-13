@@ -128,6 +128,45 @@ test("counts only the project's own tasks and money", async () => {
   });
 });
 
+test("recurring occurrences do not count toward progress", async () => {
+  const { client } = owner;
+  const id = await createProject("Спорт");
+  const { id: series_id } = await must(
+    client
+      .from("task_series")
+      .insert({
+        title: "Зарядка",
+        project_id: id,
+        recurrence: { freq: "daily" },
+      })
+      .select("id")
+      .single(),
+  );
+  const { id: first } = await must(
+    client
+      .from("tasks")
+      .insert({
+        title: "Зарядка",
+        project_id: id,
+        series_id,
+        due_date: "2026-12-01",
+      })
+      .select("id")
+      .single(),
+  );
+  await must(
+    client
+      .from("tasks")
+      .insert({ title: "Разовая", project_id: id })
+      .select("id"),
+  );
+  // Done, and the next occurrence appears: neither changes the numbers.
+  await must(
+    client.rpc("complete_task", { p_id: first, p_next_due: "2026-12-02" }),
+  );
+  expect(await getStats(id)).toMatchObject({ tasks_total: 1, tasks_done: 0 });
+});
+
 test("the view follows RLS", async () => {
   await createProject("Чужим не виден");
   expect(

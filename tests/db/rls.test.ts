@@ -17,6 +17,7 @@ const TABLES = Object.keys({
   project_commits: 1,
   project_status_log: 1,
   tasks: 1,
+  task_series: 1,
   goals: 1,
   habits: 1,
   habit_logs: 1,
@@ -48,8 +49,8 @@ afterAll(async () => {
   await Promise.all([deleteUser(userA), deleteUser(userB)]);
 });
 
-test("there are 17 tables", () => {
-  expect(TABLES).toHaveLength(17);
+test("there are 18 tables", () => {
+  expect(TABLES).toHaveLength(18);
 });
 
 describe.each(TABLES)("%s", (table) => {
