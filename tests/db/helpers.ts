@@ -50,7 +50,7 @@ export async function must<T>(
   return data;
 }
 
-/** Puts at least one row into each of the 17 tables; returns one id per table. */
+/** Puts at least one row into each of the 18 tables; returns one id per table. */
 export async function fillAllTables({
   id: user_id,
   client,
@@ -91,10 +91,26 @@ export async function fillAllTables({
       .select("id")
       .single(),
   );
+  const { id: task_series } = await must(
+    client
+      .from("task_series")
+      .insert({
+        title: "Зарядка",
+        project_id: projects,
+        recurrence: { freq: "daily" },
+      })
+      .select("id")
+      .single(),
+  );
   const { id: tasks } = await must(
     client
       .from("tasks")
-      .insert({ title: "Задача", project_id: projects })
+      .insert({
+        title: "Задача",
+        project_id: projects,
+        series_id: task_series,
+        due_date: "2026-12-01",
+      })
       .select("id")
       .single(),
   );
@@ -210,6 +226,7 @@ export async function fillAllTables({
     project_commits,
     project_status_log,
     tasks,
+    task_series,
     goals,
     habits,
     habit_logs,

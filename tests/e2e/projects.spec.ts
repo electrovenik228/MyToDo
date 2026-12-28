@@ -120,8 +120,9 @@ test.describe("phone", () => {
   test("the idea form opens from any screen", async ({ page }) => {
     await page.goto("/tasks");
     await page.getByRole("button", { name: "Добавить", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Расход" })).toBeDisabled();
-    await page.getByRole("button", { name: "Идея проекта" }).click();
+    await expect(page.getByRole("tab", { name: "Расход" })).toBeDisabled();
+    await page.getByRole("tab", { name: "Идея проекта" }).click();
+    await page.getByRole("button", { name: "Новая идея проекта" }).click();
     await page.getByLabel("Название").fill(`Бот ${tag}`);
     await page.getByRole("button", { name: "Сохранить" }).click();
     await page.getByRole("button", { name: "Открыть" }).click();

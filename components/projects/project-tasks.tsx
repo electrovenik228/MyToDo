@@ -1,90 +1,84 @@
 "use client";
 
-import { Circle, CircleCheck, CircleDot, ListTodo } from "lucide-react";
+import { ListTodo } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { LoadError } from "@/components/load-error";
+import { QuickAdd } from "@/components/tasks/quick-add";
+import { TaskList } from "@/components/tasks/task-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Enums } from "@/lib/database.types";
-import { formatDay, isPastDay } from "@/lib/dates";
-import { useProjectTasks, type ProjectStats } from "@/lib/projects/queries";
-import { cn } from "@/lib/utils";
+import type { ProjectStats } from "@/lib/projects/queries";
+import { useProjectTaskList, type Task } from "@/lib/tasks/queries";
+import { compareTasks } from "@/lib/tasks/views";
 import { TaskProgress } from "./project-meta";
 
-const TASK_STATUS: Record<
-  Enums<"task_status">,
-  { label: string; icon: typeof Circle }
-> = {
-  todo: { label: "К выполнению", icon: Circle },
-  in_progress: { label: "В работе", icon: CircleDot },
-  done: { label: "Готово", icon: CircleCheck },
-};
+/** Open first: dated by date, then the inbox; done at the bottom, newest first. */
+function sortProjectTasks(tasks: readonly Task[]): Task[] {
+  const open = tasks
+    .filter((task) => task.status !== "done")
+    .sort((a, b) => {
+      if (a.due_date !== b.due_date) {
+        if (a.due_date === null) return 1;
+        if (b.due_date === null) return -1;
+        return a.due_date < b.due_date ? -1 : 1;
+      }
+      return compareTasks(a, b);
+    });
+  const done = tasks
+    .filter((task) => task.status === "done")
+    .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
+  return [...open, ...done];
+}
 
-/** Read-only until the tasks module (stage 5). */
+/**
+ * All tasks of the project and quick add with the project filled in. Progress
+ * counts one-off tasks only: recurring ones are listed with a repeat icon.
+ */
 export function ProjectTasks({
-  projectId,
+  project,
   stats,
 }: {
-  projectId: string;
+  project: { id: string; title: string };
   stats: ProjectStats;
 }) {
-  const { data: tasks, isError, refetch } = useProjectTasks(projectId);
-  if (!tasks) {
-    return isError ? (
-      <LoadError onRetry={() => void refetch()} />
-    ) : (
-      <Skeleton className="h-32 w-full" />
-    );
-  }
-  if (tasks.length === 0) {
-    return (
-      <EmptyState
-        icon={ListTodo}
-        title="Задач пока нет"
-        hint="Добавлять задачи к проекту можно будет в разделе «Задачи»."
-      />
-    );
-  }
+  const { data, isError, refetch } = useProjectTaskList(project.id);
+
   return (
     <>
-      <p className="mb-2">
-        Выполнено {stats.tasksDone} из {stats.tasksTotal}
-      </p>
-      <TaskProgress stats={stats} />
-      <ul className="mt-4 divide-y rounded-xl border">
-        {tasks.map(({ id, title, status, due_date }) => {
-          const { label, icon: Icon } = TASK_STATUS[status];
-          const done = status === "done";
-          return (
-            <li key={id} className="flex min-h-11 items-center gap-3 px-3 py-2">
-              <Icon
-                className={cn(
-                  "size-5 shrink-0 text-muted-foreground",
-                  done && "text-brand",
-                )}
-                aria-label={label}
-              />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 break-words",
-                  done && "text-muted-foreground line-through",
-                )}
-              >
-                {title}
-              </span>
-              {due_date && (
-                <span
-                  className={cn(
-                    "shrink-0 text-sm text-muted-foreground",
-                    !done && isPastDay(due_date) && "text-destructive",
-                  )}
-                >
-                  {formatDay(due_date)}
-                </span>
+      <QuickAdd defaultProject={project} className="mb-4" />
+      {!data ? (
+        isError ? (
+          <LoadError onRetry={() => void refetch()} />
+        ) : (
+          <Skeleton className="h-32 w-full" />
+        )
+      ) : data.length === 0 ? (
+        <EmptyState
+          icon={ListTodo}
+          title="Задач пока нет"
+          hint="Напиши задачу в строке выше: проект подставится сам."
+        />
+      ) : (
+        <>
+          {stats.tasksTotal > 0 && (
+            <>
+              <p className="mb-2">
+                Выполнено {stats.tasksDone} из {stats.tasksTotal}
+              </p>
+              <TaskProgress stats={stats} />
+            </>
+          )}
+          <div className="mt-4">
+            <TaskList
+              // Rows of other projects can stay in the cache after a change.
+              tasks={sortProjectTasks(
+                data.filter((task) => task.project_id === project.id),
               )}
-            </li>
-          );
-        })}
-      </ul>
+              showDate
+              hideProject
+            />
+          </div>
+        </>
+      )}
     </>
   );
 }

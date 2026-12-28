@@ -720,6 +720,80 @@ export type Database = {
           },
         ];
       };
+      task_series: {
+        Row: {
+          active: boolean;
+          checklist: NonNullable<Json>;
+          created_at: string;
+          due_time: string | null;
+          duration_min: number | null;
+          id: string;
+          notes: string | null;
+          priority: number;
+          project_id: string | null;
+          recurrence: NonNullable<Json>;
+          remind_time: string | null;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          checklist?: NonNullable<Json>;
+          created_at?: string;
+          due_time?: string | null;
+          duration_min?: number | null;
+          id?: string;
+          notes?: string | null;
+          priority?: number;
+          project_id?: string | null;
+          recurrence: NonNullable<Json>;
+          remind_time?: string | null;
+          title: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          active?: boolean;
+          checklist?: NonNullable<Json>;
+          created_at?: string;
+          due_time?: string | null;
+          duration_min?: number | null;
+          id?: string;
+          notes?: string | null;
+          priority?: number;
+          project_id?: string | null;
+          recurrence?: NonNullable<Json>;
+          remind_time?: string | null;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_series_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_github";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "task_series_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_stats";
+            referencedColumns: ["user_id", "project_id"];
+          },
+          {
+            foreignKeyName: "task_series_user_id_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["user_id", "id"];
+          },
+        ];
+      };
       tasks: {
         Row: {
           checklist: NonNullable<Json>;
@@ -733,8 +807,9 @@ export type Database = {
           position: number;
           priority: number;
           project_id: string | null;
-          recurrence: Json | null;
           remind_at: string | null;
+          series_id: string | null;
+          spawned_from: string | null;
           status: Database["public"]["Enums"]["task_status"];
           title: string;
           updated_at: string;
@@ -753,8 +828,9 @@ export type Database = {
           position?: number;
           priority?: number;
           project_id?: string | null;
-          recurrence?: Json | null;
           remind_at?: string | null;
+          series_id?: string | null;
+          spawned_from?: string | null;
           status?: Database["public"]["Enums"]["task_status"];
           title: string;
           updated_at?: string;
@@ -772,8 +848,9 @@ export type Database = {
           position?: number;
           priority?: number;
           project_id?: string | null;
-          recurrence?: Json | null;
           remind_at?: string | null;
+          series_id?: string | null;
+          spawned_from?: string | null;
           status?: Database["public"]["Enums"]["task_status"];
           title?: string;
           updated_at?: string;
@@ -799,6 +876,20 @@ export type Database = {
             columns: ["user_id", "project_id"];
             isOneToOne: false;
             referencedRelation: "projects";
+            referencedColumns: ["user_id", "id"];
+          },
+          {
+            foreignKeyName: "tasks_user_id_series_id_fkey";
+            columns: ["user_id", "series_id"];
+            isOneToOne: false;
+            referencedRelation: "task_series";
+            referencedColumns: ["user_id", "id"];
+          },
+          {
+            foreignKeyName: "tasks_user_id_spawned_from_fkey";
+            columns: ["user_id", "spawned_from"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
             referencedColumns: ["user_id", "id"];
           },
         ];
@@ -938,7 +1029,135 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      complete_task: {
+        Args: { p_id: string; p_next_due?: string };
+        Returns: {
+          checklist: NonNullable<Json>;
+          completed_at: string | null;
+          created_at: string;
+          due_date: string | null;
+          due_time: string | null;
+          duration_min: number | null;
+          id: string;
+          notes: string | null;
+          position: number;
+          priority: number;
+          project_id: string | null;
+          remind_at: string | null;
+          series_id: string | null;
+          spawned_from: string | null;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      reopen_task: {
+        Args: {
+          p_id: string;
+          p_status?: Database["public"]["Enums"]["task_status"];
+        };
+        Returns: undefined;
+      };
+      set_task_dates: {
+        Args: { p_changes: Json };
+        Returns: {
+          checklist: NonNullable<Json>;
+          completed_at: string | null;
+          created_at: string;
+          due_date: string | null;
+          due_time: string | null;
+          duration_min: number | null;
+          id: string;
+          notes: string | null;
+          position: number;
+          priority: number;
+          project_id: string | null;
+          remind_at: string | null;
+          series_id: string | null;
+          spawned_from: string | null;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      skip_task: {
+        Args: { p_id: string; p_next_due: string };
+        Returns: {
+          checklist: NonNullable<Json>;
+          completed_at: string | null;
+          created_at: string;
+          due_date: string | null;
+          due_time: string | null;
+          duration_min: number | null;
+          id: string;
+          notes: string | null;
+          position: number;
+          priority: number;
+          project_id: string | null;
+          remind_at: string | null;
+          series_id: string | null;
+          spawned_from: string | null;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      spawn_next_task: {
+        Args: {
+          p_next_due: string;
+          t: Omit<
+            Database["public"]["Tables"]["tasks"]["Row"],
+            Database["public"]["Tables"]["tasks"]["ComputedFields"]
+          >;
+        };
+        Returns: {
+          checklist: NonNullable<Json>;
+          completed_at: string | null;
+          created_at: string;
+          due_date: string | null;
+          due_time: string | null;
+          duration_min: number | null;
+          id: string;
+          notes: string | null;
+          position: number;
+          priority: number;
+          project_id: string | null;
+          remind_at: string | null;
+          series_id: string | null;
+          spawned_from: string | null;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "tasks";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
       category_kind: "income" | "expense";
