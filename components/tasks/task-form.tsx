@@ -16,7 +16,8 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { shortTime, timeOf, today, weekday, WEEKDAY_SHORT } from "@/lib/dates";
+import { WeekdayPicker } from "@/components/weekday-picker";
+import { shortTime, timeOf, today, weekday } from "@/lib/dates";
 import { useProjects } from "@/lib/projects/queries";
 import { activeRecurrence, type Task } from "@/lib/tasks/queries";
 import { firstOnOrAfter } from "@/lib/tasks/recurrence";
@@ -367,34 +368,10 @@ function RecurrenceField({
         )}
       </Field>
       {value?.freq === "weekly" && (
-        <div
-          role="group"
-          aria-label="Дни недели"
-          className="grid grid-cols-7 gap-1"
-        >
-          {WEEKDAY_SHORT.map((label, index) => {
-            const day = index + 1;
-            const on = value.days.includes(day);
-            return (
-              <Button
-                key={label}
-                type="button"
-                variant={on ? "default" : "outline"}
-                aria-pressed={on}
-                className="h-11 px-0"
-                onClick={() => {
-                  const days = on
-                    ? value.days.filter((d) => d !== day)
-                    : [...value.days, day].sort((a, b) => a - b);
-                  // At least one day stays on.
-                  if (days.length > 0) onChange({ freq: "weekly", days });
-                }}
-              >
-                {label}
-              </Button>
-            );
-          })}
-        </div>
+        <WeekdayPicker
+          days={value.days}
+          onChange={(days) => onChange({ freq: "weekly", days })}
+        />
       )}
       {value?.freq === "monthly" && (
         <Field label="Число месяца">
