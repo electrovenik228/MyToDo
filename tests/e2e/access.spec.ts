@@ -57,3 +57,31 @@ test("login page fits the screen width", async ({ page }) => {
   );
   expect(overflow).toBe(0);
 });
+
+test("an email typed before the page has loaded is kept", async ({ page }) => {
+  // Types into the field the moment it appears, while the page is still streaming.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const input = document.querySelector<HTMLInputElement>("#email");
+      if (!input) return;
+      observer.disconnect();
+      input.value = "early@mytodo.test";
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  // And the scripts come late, as on a slow network.
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto("/login?error=bad_link");
+  const email = page.getByLabel("Почта");
+  await expect(page.getByText("Ссылка не сработала")).toBeVisible();
+  await expect(email).toHaveValue("early@mytodo.test");
+
+  // The answer to the form shows that the page is hydrated by now.
+  await page.getByRole("button", { name: "Получить ссылку" }).click();
+  await expect(page.getByText("Этому адресу вход закрыт.")).toBeVisible();
+  await expect(email).toHaveValue("early@mytodo.test");
+  await expect(page.getByText("Ссылка не сработала")).toBeHidden();
+});

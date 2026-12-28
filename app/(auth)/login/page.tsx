@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LOGIN_ERRORS, loginErrorSchema } from "@/lib/auth/schemas";
-import { LoginForm } from "./login-form";
+import { FormError, LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Вход" };
 
@@ -11,16 +11,23 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">
         Вход в MyToDo
       </h1>
-      <Suspense fallback={<LoginForm />}>
-        <LoginFormWithError searchParams={searchParams} />
-      </Suspense>
+      {/* The form stays out of Suspense: a streamed copy would replace it together
+          with an email typed before the page has fully loaded. */}
+      <LoginForm
+        linkError={
+          <Suspense>
+            <LinkError searchParams={searchParams} />
+          </Suspense>
+        }
+      />
     </main>
   );
 }
 
-async function LoginFormWithError({
+/** Why the link from the email did not work. */
+async function LinkError({
   searchParams,
 }: Pick<PageProps<"/login">, "searchParams">) {
   const error = loginErrorSchema.parse((await searchParams).error);
-  return <LoginForm initialError={error && LOGIN_ERRORS[error]} />;
+  return error ? <FormError>{LOGIN_ERRORS[error]}</FormError> : null;
 }
