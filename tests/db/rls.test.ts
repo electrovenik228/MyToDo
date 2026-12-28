@@ -20,6 +20,7 @@ const TABLES = Object.keys({
   task_series: 1,
   goals: 1,
   habits: 1,
+  habit_versions: 1,
   habit_logs: 1,
   categories: 1,
   transactions: 1,
@@ -31,6 +32,9 @@ const TABLES = Object.keys({
   notification_log: 1,
   github_webhooks: 1,
 } satisfies Record<TableName, 1>) as TableName[];
+
+/** History the app only reads; triggers write it. */
+const READ_ONLY: readonly TableName[] = ["habit_versions"];
 
 const PERMISSION_DENIED = "42501";
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -49,8 +53,8 @@ afterAll(async () => {
   await Promise.all([deleteUser(userA), deleteUser(userB)]);
 });
 
-test("there are 18 tables", () => {
-  expect(TABLES).toHaveLength(18);
+test("there are 19 tables", () => {
+  expect(TABLES).toHaveLength(19);
 });
 
 describe.each(TABLES)("%s", (table) => {
@@ -77,18 +81,20 @@ describe.each(TABLES)("%s", (table) => {
     expect(await must(client.from(table).select("id").eq("id", id))).toEqual(
       [],
     );
-    expect(
-      await must(
-        client
-          .from(table)
-          .update({ updated_at: "2000-01-01T00:00:00Z" })
-          .eq("id", id)
-          .select("id"),
-      ),
-    ).toEqual([]);
-    expect(
-      await must(client.from(table).delete().eq("id", id).select("id")),
-    ).toEqual([]);
+    const update = await client
+      .from(table)
+      .update({ updated_at: "2000-01-01T00:00:00Z" })
+      .eq("id", id)
+      .select("id");
+    const remove = await client.from(table).delete().eq("id", id).select("id");
+    for (const { data, error } of [update, remove]) {
+      if (READ_ONLY.includes(table)) {
+        expect(error?.code).toBe(PERMISSION_DENIED);
+      } else {
+        expect(error).toBeNull();
+        expect(data).toEqual([]);
+      }
+    }
 
     const still = await must(
       adminClient().from(table).select("id").eq("id", id),
@@ -105,6 +111,15 @@ test("the debts view follows RLS", async () => {
   );
   expect(other).toEqual([]);
   const anon = await anonClient().from("debts_with_balance").select("id");
+  expect(anon.error?.code).toBe(PERMISSION_DENIED);
+});
+
+test("the habit history view follows RLS", async () => {
+  const own = await must(userB.client.from("habit_history").select("habit_id"));
+  expect(own).toEqual([{ habit_id: rowsB.habits }]);
+  const other = await must(userA.client.from("habit_history").select("*"));
+  expect(other).toEqual([]);
+  const anon = await anonClient().from("habit_history").select("habit_id");
   expect(anon.error?.code).toBe(PERMISSION_DENIED);
 });
 

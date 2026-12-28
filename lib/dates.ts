@@ -150,6 +150,14 @@ export function formatMonth(day: string): string {
   return formatInTimeZone(toUtc(day), "UTC", "LLLL yyyy", { locale: ru });
 }
 
+/** "дек", without the dot some months get. */
+export function formatMonthShort(day: string): string {
+  return formatInTimeZone(toUtc(day), "UTC", "LLL", { locale: ru }).replace(
+    ".",
+    "",
+  );
+}
+
 /** A day and a time in Bishkek → ISO moment for timestamptz columns. */
 export function zonedMoment(day: string, time: string): string {
   return fromZonedTime(

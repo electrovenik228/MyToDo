@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { inject } from "vitest";
 import type { Database } from "@/lib/database.types";
+import { today } from "@/lib/dates";
 
 export type Client = SupabaseClient<Database>;
 export type TableName = keyof Database["public"]["Tables"];
@@ -50,7 +51,7 @@ export async function must<T>(
   return data;
 }
 
-/** Puts at least one row into each of the 18 tables; returns one id per table. */
+/** Puts at least one row into each of the 19 tables; returns one id per table. */
 export async function fillAllTables({
   id: user_id,
   client,
@@ -129,10 +130,14 @@ export async function fillAllTables({
   const { id: habits } = await must(
     client.from("habits").insert({ title: "Спорт" }).select("id").single(),
   );
+  // Written by a trigger together with the habit.
+  const { id: habit_versions } = await must(
+    client.from("habit_versions").select("id").eq("habit_id", habits).single(),
+  );
   const { id: habit_logs } = await must(
     client
       .from("habit_logs")
-      .insert({ habit_id: habits, log_date: "2026-12-01", value: 1 })
+      .insert({ habit_id: habits, log_date: today(), value: 1 })
       .select("id")
       .single(),
   );
@@ -229,6 +234,7 @@ export async function fillAllTables({
     task_series,
     goals,
     habits,
+    habit_versions,
     habit_logs,
     categories,
     transactions,

@@ -1,6 +1,9 @@
-import { Repeat } from "lucide-react";
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
+import { Suspense } from "react";
+import {
+  RoutineScreen,
+  RoutineSkeleton,
+} from "@/components/habits/routine-screen";
 import { PageTitle } from "@/components/page-title";
 
 export const metadata: Metadata = { title: "Рутина" };
@@ -9,11 +12,10 @@ export default function RoutinePage() {
   return (
     <>
       <PageTitle>Рутина</PageTitle>
-      <EmptyState
-        icon={Repeat}
-        title="Привычек пока нет"
-        hint="Здесь будут ежедневные привычки и серии."
-      />
+      {/* The day comes from the address, which is read in the browser. */}
+      <Suspense fallback={<RoutineSkeleton />}>
+        <RoutineScreen />
+      </Suspense>
     </>
   );
 }

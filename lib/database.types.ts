@@ -301,6 +301,65 @@ export type Database = {
             foreignKeyName: "habit_logs_user_id_habit_id_fkey";
             columns: ["user_id", "habit_id"];
             isOneToOne: false;
+            referencedRelation: "habit_history";
+            referencedColumns: ["user_id", "habit_id"];
+          },
+          {
+            foreignKeyName: "habit_logs_user_id_habit_id_fkey";
+            columns: ["user_id", "habit_id"];
+            isOneToOne: false;
+            referencedRelation: "habits";
+            referencedColumns: ["user_id", "id"];
+          },
+        ];
+      };
+      habit_versions: {
+        Row: {
+          created_at: string;
+          effective_from: string;
+          habit_id: string;
+          id: string;
+          schedule_days: number[];
+          target_max: number | null;
+          target_min: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          effective_from: string;
+          habit_id: string;
+          id?: string;
+          schedule_days: number[];
+          target_max?: number | null;
+          target_min: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          effective_from?: string;
+          habit_id?: string;
+          id?: string;
+          schedule_days?: number[];
+          target_max?: number | null;
+          target_min?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "habit_versions_user_id_habit_id_fkey";
+            columns: ["user_id", "habit_id"];
+            isOneToOne: false;
+            referencedRelation: "habit_history";
+            referencedColumns: ["user_id", "habit_id"];
+          },
+          {
+            foreignKeyName: "habit_versions_user_id_habit_id_fkey";
+            columns: ["user_id", "habit_id"];
+            isOneToOne: false;
             referencedRelation: "habits";
             referencedColumns: ["user_id", "id"];
           },
@@ -993,6 +1052,17 @@ export type Database = {
           status: Database["public"]["Enums"]["debt_status"];
           updated_at: string;
           user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      habit_history: {
+        Row: {
+          created_on: string | null;
+          habit_id: string;
+          logs: Json | null;
+          user_id: string;
+          versions: Json | null;
         };
         ComputedFields: never;
         Relationships: [];

@@ -5,12 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sendLink, verifyCode, type LoginState } from "@/lib/auth/actions";
 
-export function LoginForm({ initialError }: { initialError?: string }) {
-  const [sent, send, sending] = useActionState(sendLink, {
-    step: "email",
-    email: "",
-    error: initialError,
-  } satisfies LoginState);
+const INITIAL: LoginState = { step: "email", email: "" };
+
+/** linkError is shown until the first submit. */
+export function LoginForm({ linkError }: { linkError: React.ReactNode }) {
+  const [sent, send, sending] = useActionState(sendLink, INITIAL);
   // Set to the sent state when the user goes back to fix the address.
   const [dismissed, setDismissed] = useState<LoginState | null>(null);
 
@@ -35,6 +34,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           aria-describedby="login-error"
         />
       </div>
+      {sent === INITIAL && linkError}
       <FormError id="login-error">{sent.error}</FormError>
       <Button type="submit" className="h-11 w-full" disabled={sending}>
         {sending ? "Отправляем…" : "Получить ссылку"}
@@ -89,7 +89,13 @@ function CodeForm({ email, onBack }: { email: string; onBack: () => void }) {
   );
 }
 
-function FormError({ id, children }: { id: string; children?: string }) {
+export function FormError({
+  id,
+  children,
+}: {
+  id?: string;
+  children?: string;
+}) {
   return (
     <p id={id} role="alert" className="text-sm text-destructive empty:hidden">
       {children}
