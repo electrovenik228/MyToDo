@@ -22,7 +22,7 @@ import { COLOR_CLASSES } from "@/lib/projects/labels";
 import { useProjects } from "@/lib/projects/queries";
 import { parseColor } from "@/lib/projects/schemas";
 import { useToggleTask } from "@/lib/tasks/mutations";
-import { activeRecurrence, type Task } from "@/lib/tasks/queries";
+import type { Task } from "@/lib/tasks/queries";
 import { parseChecklist } from "@/lib/tasks/schemas";
 import { cn } from "@/lib/utils";
 import { useTaskActions } from "./task-actions";
@@ -61,7 +61,8 @@ export function TaskRow({ task, showDate, hideProject, drag }: TaskRowProps) {
   const color = project ? parseColor(project.color) : null;
   const checklist = parseChecklist(task.checklist);
   const checked = checklist.filter((item) => item.done).length;
-  const repeats = activeRecurrence(task) !== null;
+  // Past occurrences of a series keep the icon too.
+  const repeats = task.series_id !== null;
   const late = !done && task.due_date !== null && isPastDay(task.due_date);
 
   return (

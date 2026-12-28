@@ -30,7 +30,6 @@ export const projectKeys = {
   list: ["projects", "list"] as const,
   stats: ["projects", "stats"] as const,
   log: (id: string) => ["projects", "log", id] as const,
-  tasks: (id: string) => ["projects", "tasks", id] as const,
   transactions: (id: string) => ["projects", "transactions", id] as const,
 };
 
@@ -88,24 +87,6 @@ const logQuery = (id: string) =>
     },
   });
 
-const tasksQuery = (id: string) =>
-  queryOptions({
-    queryKey: projectKeys.tasks(id),
-    queryFn: async ({ signal }) => {
-      const { data } = await createClient()
-        .from("tasks")
-        .select("id, title, status, due_date")
-        .eq("project_id", id)
-        // The enum order is todo, in_progress, done.
-        .order("status")
-        .order("due_date", { nullsFirst: false })
-        .order("position")
-        .abortSignal(signal)
-        .throwOnError();
-      return data;
-    },
-  });
-
 const transactionsQuery = (id: string) =>
   queryOptions({
     queryKey: projectKeys.transactions(id),
@@ -126,7 +107,6 @@ const transactionsQuery = (id: string) =>
 export const useProjects = () => useQuery(projectsQuery);
 export const useProjectStats = () => useQuery(statsQuery);
 export const useProjectLog = (id: string) => useQuery(logQuery(id));
-export const useProjectTasks = (id: string) => useQuery(tasksQuery(id));
 export const useProjectTransactions = (id: string) =>
   useQuery(transactionsQuery(id));
 

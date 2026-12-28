@@ -1,16 +1,13 @@
-import { House } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
+import { HomeGoals, HomeToday } from "@/components/home/home-blocks";
 import { PageTitle } from "@/components/page-title";
 
+/** Routine, money tiles and projects in progress come in later stages. */
 export default function HomePage() {
   return (
     <>
       <PageTitle>Главная</PageTitle>
-      <EmptyState
-        icon={House}
-        title="Пока пусто"
-        hint="Здесь будет план на сегодня: задачи, рутина и деньги."
-      />
+      <HomeGoals />
+      <HomeToday />
     </>
   );
 }

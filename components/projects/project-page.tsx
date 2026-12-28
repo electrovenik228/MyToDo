@@ -124,7 +124,7 @@ function ProjectDetails({ project }: { project: Project }) {
           <About project={project} />
         </TabsContent>
         <TabsContent value="tasks" className="text-base">
-          <ProjectTasks projectId={project.id} stats={stats} />
+          <ProjectTasks project={project} stats={stats} />
         </TabsContent>
         <TabsContent value="money" className="text-base">
           <ProjectMoney projectId={project.id} stats={stats} />
