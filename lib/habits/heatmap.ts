@@ -30,6 +30,33 @@ export function getHeatmap(
   });
 }
 
+/** Half a year is 27 columns; the second half has one less and keeps the cell size. */
+export const HALF = 27;
+
+/**
+ * Two half-years for a narrow screen. A month name is wider than its column: at the
+ * right edge it would not fit, so it moves to the start of the second half.
+ */
+export function splitHeatmap(
+  weeks: readonly HeatmapWeek[],
+): [HeatmapWeek[], HeatmapWeek[]] {
+  const first = weeks.slice(0, HALF);
+  const second = weeks.slice(HALF);
+  let moved: string | null = null;
+  for (let i = HALF - 2; i < first.length; i++) {
+    moved ??= first[i].month;
+    first[i] = { ...first[i], month: null };
+  }
+  if (moved && second[0]) {
+    second[0] = { ...second[0], month: second[0].month ?? moved };
+  }
+  // The last weeks of the year: here the name has nowhere to go.
+  for (let i = HALF - 2; i < second.length; i++) {
+    second[i] = { ...second[i], month: null };
+  }
+  return [first, second];
+}
+
 /** For the text under the map: completed days and days that were due. */
 export function summarize(weeks: readonly HeatmapWeek[], today: string) {
   let done = 0;

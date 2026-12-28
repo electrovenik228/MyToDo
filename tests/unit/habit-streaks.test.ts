@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { addDays, today as bishkekToday } from "@/lib/dates";
-import { getHeatmap, HEATMAP_WEEKS, summarize } from "@/lib/habits/heatmap";
+import {
+  getHeatmap,
+  HALF,
+  HEATMAP_WEEKS,
+  splitHeatmap,
+  summarize,
+} from "@/lib/habits/heatmap";
 import type { HabitHistory, HabitVersion } from "@/lib/habits/schemas";
 import {
   dayState,
@@ -285,6 +291,17 @@ describe("heatmap", () => {
     expect(months).toHaveLength(12);
     expect(months[0]).toMatch(/^янв/);
     expect(months.join()).not.toContain(".");
+  });
+
+  test("a month that starts at the edge of a half moves to the next one", () => {
+    // 1 July 2026 is in the last column of the first half.
+    const full = getHeatmap(h, "2026-12-28");
+    expect(full[HALF - 1].month).toBe("июль");
+    const [first, second] = splitHeatmap(full);
+    expect(first).toHaveLength(HALF);
+    expect(second).toHaveLength(HEATMAP_WEEKS - HALF);
+    expect(first.at(-1)?.month).toBeNull();
+    expect(second[0].month).toBe("июль");
   });
 
   test("the summary leaves out neutral days and today", () => {

@@ -1,6 +1,11 @@
 import { useId } from "react";
 import { formatDay } from "@/lib/dates";
-import { getHeatmap, summarize, type HeatmapWeek } from "@/lib/habits/heatmap";
+import {
+  getHeatmap,
+  splitHeatmap,
+  summarize,
+  type HeatmapWeek,
+} from "@/lib/habits/heatmap";
 import type { HabitHistory } from "@/lib/habits/schemas";
 import type { DayState } from "@/lib/habits/streaks";
 import { cn } from "@/lib/utils";
@@ -20,9 +25,6 @@ const STATE_CLASSES: Record<DayState, string> = {
   off: "bg-foreground/[0.07]",
 };
 
-/** Half a year is 27 columns; the second half has one less and keeps the cell size. */
-const HALF = 27;
-
 /** The last 53 weeks: two half-years one under the other on a phone, one row on a PC. */
 export function Heatmap({
   history,
@@ -33,13 +35,14 @@ export function Heatmap({
 }) {
   const captionId = useId();
   const weeks = getHeatmap(history, today);
+  const [first, second] = splitHeatmap(weeks);
   const { done, missed } = summarize(weeks, today);
 
   return (
     <figure aria-labelledby={captionId} data-testid="heatmap">
       <div className="flex flex-col gap-3 md:flex-row md:gap-[2px]">
-        <HalfYear weeks={weeks.slice(0, HALF)} />
-        <HalfYear weeks={weeks.slice(HALF)} />
+        <HalfYear weeks={first} />
+        <HalfYear weeks={second} />
       </div>
       <figcaption id={captionId} className="mt-3 text-sm">
         За год: готово — {done}, пропущено — {missed}
@@ -59,11 +62,10 @@ export function Heatmap({
 function HalfYear({ weeks }: { weeks: readonly HeatmapWeek[] }) {
   return (
     <div aria-hidden className="grid flex-1 grid-cols-27 gap-[2px]">
-      {weeks.map(({ month, days }, index) => (
+      {weeks.map(({ month, days }) => (
         <div key={days[0].day} className="flex min-w-0 flex-col gap-[2px]">
-          {/* The name is wider than its column; at the edge it would not fit. */}
           <span className="h-4 text-[0.6875rem] leading-4 whitespace-nowrap text-muted-foreground">
-            {index < HALF - 2 && month}
+            {month}
           </span>
           {days.map(({ day, state }) => (
             <Cell
