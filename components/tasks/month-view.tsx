@@ -11,19 +11,23 @@ import {
   formatMonth,
   monthGrid,
   monthStart,
-  today,
   WEEKDAY_SHORT,
 } from "@/lib/dates";
 import { useTaskRange } from "@/lib/tasks/queries";
 import { tasksOn, viewHref } from "@/lib/tasks/views";
+import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import { TaskList } from "./task-row";
 import { ListSkeleton } from "./views";
 
 /** Месяц: a calendar; a tap on a day shows its tasks below. */
 export function MonthView({ day }: { day: string | null }) {
+  const now = useToday();
+  return now ? <Month day={day} now={now} /> : <ListSkeleton />;
+}
+
+function Month({ day, now }: { day: string | null; now: string }) {
   const router = useRouter();
-  const now = today();
   const selected = day ?? now;
   const first = monthStart(selected);
   const grid = monthGrid(first);

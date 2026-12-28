@@ -4,6 +4,7 @@ import {
   DndContext,
   DragOverlay,
   MouseSensor,
+  pointerWithin,
   TouchSensor,
   useDraggable,
   useDroppable,
@@ -21,7 +22,6 @@ import {
   addDays,
   formatDay,
   formatDayShort,
-  today,
   weekday,
   weekDays,
   weekStart,
@@ -31,6 +31,7 @@ import { useMoveTasks } from "@/lib/tasks/mutations";
 import { useTaskRange, type Task } from "@/lib/tasks/queries";
 import { tasksOn, viewHref } from "@/lib/tasks/views";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import { TaskRow } from "./task-row";
 import { ListSkeleton } from "./views";
@@ -43,8 +44,12 @@ const DROP_PREFIX = "day:";
  * on a phone the drag starts after a long press, a quick sideways move is a swipe.
  */
 export function WeekView({ day }: { day: string | null }) {
+  const now = useToday();
+  return now ? <Week day={day} now={now} /> : <ListSkeleton />;
+}
+
+function Week({ day, now }: { day: string | null; now: string }) {
   const router = useRouter();
-  const now = today();
   const selected = day ?? now;
   const monday = weekStart(selected);
   const days = weekDays(monday);
@@ -125,6 +130,8 @@ export function WeekView({ day }: { day: string | null }) {
       ) : (
         <DndContext
           sensors={sensors}
+          // Where the finger is, not how much of the wide row covers a small tab.
+          collisionDetection={pointerWithin}
           onDragStart={({ active }) =>
             setDragging(tasks.find(({ id }) => id === active.id) ?? null)
           }

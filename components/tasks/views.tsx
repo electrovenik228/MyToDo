@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDayShort, today } from "@/lib/dates";
+import { formatDayShort } from "@/lib/dates";
 import { useMoveTasks } from "@/lib/tasks/mutations";
 import {
   useInboxTasks,
@@ -13,6 +13,7 @@ import {
   useTaskRange,
 } from "@/lib/tasks/queries";
 import { overdueOf, tasksOn, uniqueTasks } from "@/lib/tasks/views";
+import { useToday } from "@/lib/use-today";
 import { TaskList } from "./task-row";
 
 export function ListSkeleton() {
@@ -27,7 +28,11 @@ export function ListSkeleton() {
 
 /** Сегодня: overdue on top, then today, done ones at the bottom. */
 export function TodayView() {
-  const now = today();
+  const now = useToday();
+  return now ? <TodayLists now={now} /> : <ListSkeleton />;
+}
+
+function TodayLists({ now }: { now: string }) {
   const overdueQuery = useOverdueTasks(now);
   const todayQuery = useTaskRange(now, now);
   const { moveAllToToday, isPending } = useMoveTasks();

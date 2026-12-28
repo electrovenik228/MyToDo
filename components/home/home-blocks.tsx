@@ -6,10 +6,11 @@ import { GoalProgress } from "@/components/goals/goals-bar";
 import { LoadError } from "@/components/load-error";
 import { TaskList } from "@/components/tasks/task-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMonth, monthStart, today } from "@/lib/dates";
+import { formatMonth, monthStart } from "@/lib/dates";
 import { formatGoalValue, useGoals } from "@/lib/goals/queries";
 import { useOverdueTasks, useTaskRange } from "@/lib/tasks/queries";
 import { overdueOf, tasksOn, uniqueTasks, viewHref } from "@/lib/tasks/views";
+import { useToday } from "@/lib/use-today";
 
 /** How many of today's tasks the home screen shows. */
 export const HOME_TASKS = 5;
@@ -19,7 +20,15 @@ const linkClass =
 
 /** «Сегодня»: up to five open tasks and how many are overdue. */
 export function HomeToday() {
-  const now = today();
+  const now = useToday();
+  return now ? (
+    <TodayBlock now={now} />
+  ) : (
+    <Skeleton className="mb-8 h-48 w-full" />
+  );
+}
+
+function TodayBlock({ now }: { now: string }) {
   const overdueQuery = useOverdueTasks(now);
   const todayQuery = useTaskRange(now, now);
 
@@ -79,7 +88,15 @@ export function HomeToday() {
 
 /** Goals of the current month with progress. */
 export function HomeGoals() {
-  const start = monthStart(today());
+  const now = useToday();
+  return now ? (
+    <GoalsBlock start={monthStart(now)} />
+  ) : (
+    <Skeleton className="mb-8 h-24 w-full" />
+  );
+}
+
+function GoalsBlock({ start }: { start: string }) {
   const { data: goals, isError, refetch } = useGoals("month", start);
 
   return (

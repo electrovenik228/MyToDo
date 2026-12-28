@@ -27,6 +27,15 @@ type QuickAddProps = {
   className?: string;
 };
 
+const EMPTY: QuickAddResult = {
+  title: "",
+  dueDate: null,
+  dueTime: null,
+  priority: null,
+  project: null,
+  unknownProject: null,
+};
+
 function dayLabel(day: string): string {
   const now = today();
   if (day === now) return "Сегодня";
@@ -70,7 +79,8 @@ export function QuickAdd({
   const projects = (allProjects ?? []).filter(
     (project) => project.status !== "archived",
   );
-  const parsed = parseQuickAdd(text, { projects });
+  // An empty line reads no clock: the sheet may render before anyone types.
+  const parsed = text.trim() ? parseQuickAdd(text, { projects }) : EMPTY;
   const project =
     parsed.project ??
     (defaultProject && !parsed.unknownProject ? defaultProject : null);

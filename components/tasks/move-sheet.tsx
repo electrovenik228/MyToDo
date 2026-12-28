@@ -11,9 +11,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { addDays, isValidDay, today, weekStart } from "@/lib/dates";
+import { addDays, isValidDay, weekStart } from "@/lib/dates";
 import { useMoveTasks } from "@/lib/tasks/mutations";
 import type { Task } from "@/lib/tasks/queries";
+import { useToday } from "@/lib/use-today";
 
 const itemClass = "h-14 justify-start gap-3 px-4 text-base";
 
@@ -27,7 +28,7 @@ export function MoveSheet({
 }) {
   const { moveTask } = useMoveTasks();
   const [picked, setPicked] = useState("");
-  const now = today();
+  const now = useToday();
 
   const move = (day: string) => {
     if (task) moveTask(task, day);
@@ -35,18 +36,20 @@ export function MoveSheet({
     onClose();
   };
 
-  const options = [
-    // Overdue and inbox tasks often go to today.
-    ...(task?.due_date !== now
-      ? [{ label: "Сегодня", day: now, icon: Sun }]
-      : []),
-    { label: "Завтра", day: addDays(now, 1), icon: Sunrise },
-    {
-      label: "Следующая неделя",
-      day: addDays(weekStart(now), 7),
-      icon: CalendarArrowUp,
-    },
-  ];
+  const options = !now
+    ? []
+    : [
+        // Overdue and inbox tasks often go to today.
+        ...(task?.due_date !== now
+          ? [{ label: "Сегодня", day: now, icon: Sun }]
+          : []),
+        { label: "Завтра", day: addDays(now, 1), icon: Sunrise },
+        {
+          label: "Следующая неделя",
+          day: addDays(weekStart(now), 7),
+          icon: CalendarArrowUp,
+        },
+      ];
 
   return (
     <Sheet open={task !== null} onOpenChange={(open) => !open && onClose()}>

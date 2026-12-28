@@ -6,6 +6,11 @@ import { useRef, useState } from "react";
 export const SWIPE_DISTANCE = 80;
 /** Movement before we decide whether it is a swipe or a scroll. */
 const SLOP = 10;
+/**
+ * A finger that stays still this long is a long press: from then on the gesture
+ * belongs to dnd-kit (TouchSensor starts a drag at 250 ms), never to the swipe.
+ */
+const HOLD_MS = 200;
 
 type SwipeHandlers = {
   onPointerDown: (event: React.PointerEvent) => void;
@@ -17,8 +22,8 @@ type SwipeHandlers = {
 /**
  * Horizontal swipe for touch only; a mouse uses the checkbox and the menu.
  * The element needs `touch-action: pan-y`: the page still scrolls vertically, and
- * horizontal movement comes to us. A long press without movement is left alone,
- * so dnd-kit's TouchSensor (250 ms, 5 px) can still start a drag in Неделя.
+ * horizontal movement comes to us. A swipe must start moving within HOLD_MS; a
+ * finger held still is a long press, and a drag in Неделя does not also swipe.
  */
 export function useSwipe({
   onRight,
@@ -27,8 +32,13 @@ export function useSwipe({
   onRight: () => void;
   onLeft: () => void;
 }): { offset: number; handlers: SwipeHandlers } {
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
-  const direction = useRef<"x" | "y" | null>(null);
+  const start = useRef<{
+    x: number;
+    y: number;
+    id: number;
+    at: number;
+  } | null>(null);
+  const direction = useRef<"x" | "y" | "hold" | null>(null);
   const [offset, setOffsetState] = useState(0);
   // The last move may not have rendered yet when the finger lifts.
   const latest = useRef(0);
@@ -52,6 +62,7 @@ export function useSwipe({
           x: event.clientX,
           y: event.clientY,
           id: event.pointerId,
+          at: event.timeStamp,
         };
         direction.current = null;
       },
@@ -62,7 +73,12 @@ export function useSwipe({
         const dy = event.clientY - from.y;
         if (direction.current === null) {
           if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
-          direction.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+          direction.current =
+            event.timeStamp - from.at >= HOLD_MS
+              ? "hold"
+              : Math.abs(dx) > Math.abs(dy)
+                ? "x"
+                : "y";
         }
         if (direction.current === "x") {
           // A little resistance past the threshold.
